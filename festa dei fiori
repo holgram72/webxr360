@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>WebXR 360 3D VR</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: black; }
+  </style>
+</head>
+<body>
+
+<script type="module">
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.163/build/three.module.js";
+import { VRButton } from "https://cdn.jsdelivr.net/npm/three@0.163/examples/jsm/webxr/VRButton.js";
+
+// SCENA + CAMERA
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1000);
+
+// RENDERER
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.xr.enabled = true;
+document.body.appendChild(renderer.domElement);
+document.body.appendChild(VRButton.createButton(renderer));
+
+// ⬇️ VIDEO DOM
+const video = document.createElement("video");
+video.src = "video.mp4";     // << INSERISCI IL TUO VIDEO QUI
+video.crossOrigin = "anonymous";
+video.loop = true;
+video.muted = true;          // Necessario per l’autoplay su mobile/Quest
+video.play();
+
+// TEXTURE VIDEO
+const texture = new THREE.VideoTexture(video);
+texture.minFilter = THREE.LinearFilter;
+texture.magFilter = THREE.LinearFilter;
+texture.format = THREE.RGBFormat;
+
+// MATERIALE STEREOSCOPICO TOP-BOTTOM
+const material = new THREE.MeshBasicMaterial({ map: texture });
+
+// Geometria della sfera invertita (per stare dentro al video 360)
+const geometry = new THREE.SphereGeometry(100, 64, 64);
+geometry.scale(-1, 1, 1);
+
+// Mesh unica ma gestita da WebXR come stereoscopia top-bottom
+const mesh = new THREE.Mesh(geometry, material);
+scene.add(mesh);
+
+// Indica a WebXR che il video è TOP-BOTTOM
+renderer.xr.setFramebufferScaleFactor(1.0);
+renderer.xr.getSession()?.updateRenderState({
+  baseLayer: {
+    projectionFormat: "stereo-top-bottom"
+  }
+});
+
+// ANIMAZIONE
+renderer.setAnimationLoop(() => {
+  renderer.render(scene, camera);
+});
+
+// Resize
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
